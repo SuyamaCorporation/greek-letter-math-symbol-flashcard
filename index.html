@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ギリシャ文字 数学 記号 フラッシュカード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <h1 class="text-2xl font-bold text-yellow-400 mb-1">ギリシャ文字 フラッシュカード</h1>
+  <p class="text-gray-400 text-sm mb-4">Greek Letter Flashcards for Math &amp; Science</p>
+
+  <div class="flex gap-2 mb-4 flex-wrap">
+    <button id="btn-filter-all" onclick="setFilter('all')" aria-label="全文字表示" class="px-3 py-1 rounded-full text-sm bg-yellow-500 text-gray-900 font-semibold">全て</button>
+    <button id="btn-filter-common" onclick="setFilter('common')" aria-label="よく使う文字" class="px-3 py-1 rounded-full text-sm bg-gray-700 text-gray-300">よく使う</button>
+    <div class="flex-1"></div>
+    <button onclick="setMode('study')" id="btn-mode-study" aria-label="学習モード" class="px-3 py-1 rounded-full text-sm bg-indigo-600 text-white font-semibold">学習</button>
+    <button onclick="setMode('quiz')" id="btn-mode-quiz" aria-label="クイズモード" class="px-3 py-1 rounded-full text-sm bg-gray-700 text-gray-300">クイズ</button>
+  </div>
+
+  <div id="stats-bar" class="text-xs text-gray-400 mb-4">
+    進捗: <span id="stats-text">—</span>
+  </div>
+
+  <div id="card-area" class="mb-4"></div>
+
+  <div class="flex gap-3 justify-center mt-4">
+    <button onclick="prevCard()" aria-label="前のカード" class="px-5 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition-colors">← 前</button>
+    <span class="flex items-center text-gray-400 text-sm" id="card-counter">1/24</span>
+    <button onclick="nextCard()" aria-label="次のカード" class="px-5 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition-colors">次 →</button>
+  </div>
+</div>
+
+<script>
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const ALL_LETTERS = [
+  {lower:'α',upper:'Α',name:'Alpha',jp:'アルファ',uses:'角度, 有意水準, 回帰係数 / physics: angular acceleration',common:true},
+  {lower:'β',upper:'Β',name:'Beta',jp:'ベータ',uses:'回帰係数β, 第二種の誤り, 電磁場 / physics: velocity ratio v/c',common:true},
+  {lower:'γ',upper:'Γ',name:'Gamma',jp:'ガンマ',uses:'ガンマ関数Γ(n), 光子, 比熱比 / relativistic factor',common:true},
+  {lower:'δ',upper:'Δ',name:'Delta',jp:'デルタ',uses:'差分Δ, 微小変化δ, 偏微分 / Dirac delta function',common:true},
+  {lower:'ε',upper:'Ε',name:'Epsilon',jp:'イプシロン',uses:'任意に小さい量ε, 誘電率, 歪み / machine epsilon',common:false},
+  {lower:'ζ',upper:'Ζ',name:'Zeta',jp:'ゼータ',uses:'リーマンゼータ関数ζ(s), 減衰比 / complex coordinates',common:false},
+  {lower:'η',upper:'Η',name:'Eta',jp:'エータ',uses:'効率η, 粘性係数, 屈折率 / learning rate (ML)',common:false},
+  {lower:'θ',upper:'Θ',name:'Theta',jp:'シータ',uses:'角度θ, 温度差Θ, 計算量Θ記法 / polar coordinates',common:true},
+  {lower:'ι',upper:'Ι',name:'Iota',jp:'イオタ',uses:'包含関係ι, 微小量 / rarely used alone',common:false},
+  {lower:'κ',upper:'Κ',name:'Kappa',jp:'カッパ',uses:'曲率κ, 熱伝導率, Cohen kappa統計量 / dielectric constant',common:false},
+  {lower:'λ',upper:'Λ',name:'Lambda',jp:'ラムダ',uses:'波長λ, 固有値Λ, ポアソン分布λ, λ計算 / decay constant',common:true},
+  {lower:'μ',upper:'Μ',name:'Mu',jp:'ミュー',uses:'平均μ, 摩擦係数, マイクロμ (10⁻⁶) / magnetic permeability',common:true},
+  {lower:'ν',upper:'Ν',name:'Nu',jp:'ニュー',uses:'周波数ν, 自由度ν, ポアソン比 / kinematic viscosity',common:false},
+  {lower:'ξ',upper:'Ξ',name:'Xi',jp:'クシー',uses:'確率変数ξ, 粒子の変位 / cascade baryon Ξ',common:false},
+  {lower:'ο',upper:'Ο',name:'Omicron',jp:'オミクロン',uses:'O記法（小文字o, 大文字O）, 渦度 / rarely used',common:false},
+  {lower:'π',upper:'Π',name:'Pi',jp:'パイ',uses:'円周率π≈3.14159, 積演算子Π, 統計π (proportion) / Archimedes constant',common:true},
+  {lower:'ρ',upper:'Ρ',name:'Rho',jp:'ロー',uses:'密度ρ, 相関係数ρ, 抵抗率 / spectral radius',common:true},
+  {lower:'σ',upper:'Σ',name:'Sigma',jp:'シグマ',uses:'標準偏差σ, 総和Σ, 応力 / sigmoid function σ(x)',common:true},
+  {lower:'τ',upper:'Τ',name:'Tau',jp:'タウ',uses:'時定数τ, トルクτ, せん断応力 / Kendall tau rank correlation',common:false},
+  {lower:'υ',upper:'Υ',name:'Upsilon',jp:'ユプシロン',uses:'物理粒子Υ（ウプシロン中間子）, 速度成分 / rarely used in math',common:false},
+  {lower:'φ',upper:'Φ',name:'Phi',jp:'ファイ',uses:'黄金比φ≈1.618, 磁束Φ, 標準正規CDF Φ / potential function',common:true},
+  {lower:'χ',upper:'Χ',name:'Chi',jp:'カイ',uses:'カイ二乗χ², 電気感受率χ / chi-squared distribution',common:true},
+  {lower:'ψ',upper:'Ψ',name:'Psi',jp:'プサイ',uses:'量子波動関数ψ, 流れ関数Ψ / digamma function ψ',common:false},
+  {lower:'ω',upper:'Ω',name:'Omega',jp:'オメガ',uses:'角速度ω, オーム Ω, 終値Ω記法 / sampling space',common:true}
+];
+
+const COMMON_SET = new Set(['α','β','γ','δ','θ','λ','μ','π','ρ','σ','φ','χ','ω','Δ','Σ','Λ','Φ','Ω']);
+
+let filter = 'all';
+let mode = 'study';
+let cardIndex = 0;
+let revealed = false;
+let stats = {};
+let quizChoices = [];
+let quizAnswer = '';
+let quizSelected = null;
+
+function filteredLetters() {
+  if (filter === 'common') return ALL_LETTERS.filter(l => l.common);
+  return ALL_LETTERS;
+}
+
+function setFilter(f) {
+  filter = f;
+  cardIndex = 0;
+  revealed = false;
+  document.getElementById('btn-filter-all').className = 'px-3 py-1 rounded-full text-sm ' + (f==='all' ? 'bg-yellow-500 text-gray-900 font-semibold' : 'bg-gray-700 text-gray-300');
+  document.getElementById('btn-filter-common').className = 'px-3 py-1 rounded-full text-sm ' + (f==='common' ? 'bg-yellow-500 text-gray-900 font-semibold' : 'bg-gray-700 text-gray-300');
+  render();
+}
+
+function setMode(m) {
+  mode = m;
+  cardIndex = 0;
+  revealed = false;
+  document.getElementById('btn-mode-study').className = 'px-3 py-1 rounded-full text-sm ' + (m==='study' ? 'bg-indigo-600 text-white font-semibold' : 'bg-gray-700 text-gray-300');
+  document.getElementById('btn-mode-quiz').className = 'px-3 py-1 rounded-full text-sm ' + (m==='quiz' ? 'bg-indigo-600 text-white font-semibold' : 'bg-gray-700 text-gray-300');
+  if (m === 'quiz') generateQuiz();
+  render();
+}
+
+function generateQuiz() {
+  const letters = filteredLetters();
+  const current = letters[cardIndex % letters.length];
+  quizAnswer = current.name;
+  const pool = ALL_LETTERS.filter(l => l.name !== current.name);
+  const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+  quizChoices = [current, ...shuffled].sort(() => Math.random() - 0.5).map(l => l.name);
+  quizSelected = null;
+}
+
+function handleQuizChoice(choice) {
+  if (quizSelected !== null) return;
+  quizSelected = choice;
+  const letters = filteredLetters();
+  const current = letters[cardIndex % letters.length];
+  const correct = choice === quizAnswer;
+  const key = current.lower;
+  if (!stats[key]) stats[key] = {correct:0, total:0};
+  stats[key].total++;
+  if (correct) stats[key].correct++;
+  saveStats();
+  render();
+}
+
+function saveStats() {
+  localStorage.setItem('greek_stats', JSON.stringify(stats));
+}
+
+function loadStats() {
+  try { stats = JSON.parse(localStorage.getItem('greek_stats')) || {}; } catch(e) { stats = {}; }
+}
+
+function prevCard() {
+  const letters = filteredLetters();
+  cardIndex = (cardIndex - 1 + letters.length) % letters.length;
+  revealed = false;
+  if (mode === 'quiz') generateQuiz();
+  render();
+}
+
+function nextCard() {
+  const letters = filteredLetters();
+  cardIndex = (cardIndex + 1) % letters.length;
+  revealed = false;
+  if (mode === 'quiz') generateQuiz();
+  render();
+}
+
+function render() {
+  const letters = filteredLetters();
+  const letter = letters[cardIndex % letters.length];
+  const s = stats[letter.lower] || {correct:0, total:0};
+  const pct = s.total > 0 ? Math.round(s.correct / s.total * 100) : null;
+
+  document.getElementById('card-counter').textContent = (cardIndex + 1) + '/' + letters.length;
+
+  let totalC = 0, totalT = 0;
+  letters.forEach(l => { const st = stats[l.lower] || {correct:0,total:0}; totalC += st.correct; totalT += st.total; });
+  document.getElementById('stats-text').textContent = totalT > 0 ? totalC + '/' + totalT + ' (' + Math.round(totalC/totalT*100) + '%)' : '未学習';
+
+  if (mode === 'study') {
+    document.getElementById('card-area').innerHTML = `
+      <div class="bg-gray-800 rounded-2xl p-8 text-center min-h-64 flex flex-col items-center justify-center shadow-xl">
+        <div class="text-8xl font-bold mb-2 text-yellow-300">${esc(letter.lower)}</div>
+        <div class="text-4xl text-gray-400 mb-4">${esc(letter.upper)}</div>
+        ${revealed ? `
+          <div class="text-2xl font-semibold text-white mb-1">${esc(letter.name)} <span class="text-gray-400 text-xl">（${esc(letter.jp)}）</span></div>
+          <div class="text-sm text-gray-300 mt-3 max-w-md leading-relaxed">${esc(letter.uses)}</div>
+          ${pct !== null ? `<div class="mt-3 text-xs text-gray-500">正答率: ${pct}% (${s.correct}/${s.total})</div>` : ''}
+        ` : `
+          <button onclick="revealed=true;render();" aria-label="答えを見る" class="mt-4 px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition-colors">答えを見る</button>
+        `}
+      </div>
+      ${revealed ? `
+        <div class="flex gap-3 justify-center mt-4">
+          <button onclick="markStudy(true)" aria-label="正解として記録" class="flex-1 py-2 bg-green-700 hover:bg-green-600 rounded-lg text-sm font-medium transition-colors">✓ 分かった</button>
+          <button onclick="markStudy(false)" aria-label="不正解として記録" class="flex-1 py-2 bg-red-800 hover:bg-red-700 rounded-lg text-sm font-medium transition-colors">✗ もう一度</button>
+        </div>` : ''}
+    `;
+  } else {
+    const choicesHTML = quizChoices.map(c => {
+      let cls = 'w-full py-3 rounded-lg text-sm font-medium transition-colors ';
+      if (quizSelected === null) {
+        cls += 'bg-gray-700 hover:bg-gray-600 text-white';
+      } else if (c === quizAnswer) {
+        cls += 'bg-green-700 text-white';
+      } else if (c === quizSelected) {
+        cls += 'bg-red-800 text-white';
+      } else {
+        cls += 'bg-gray-700 text-gray-500';
+      }
+      return `<button onclick="handleQuizChoice('${esc(c)}')" class="${cls}" aria-label="選択肢: ${esc(c)}">${esc(c)}</button>`;
+    }).join('');
+
+    document.getElementById('card-area').innerHTML = `
+      <div class="bg-gray-800 rounded-2xl p-8 text-center shadow-xl">
+        <div class="text-8xl font-bold mb-2 text-yellow-300">${esc(letter.lower)}</div>
+        <div class="text-4xl text-gray-400 mb-6">${esc(letter.upper)}</div>
+        <p class="text-gray-400 text-sm mb-4">この文字の名前は？</p>
+        <div class="grid grid-cols-2 gap-3">${choicesHTML}</div>
+        ${quizSelected !== null ? `
+          <div class="mt-4 text-sm text-gray-300">${esc(letter.name)}（${esc(letter.jp)}）— ${esc(letter.uses)}</div>
+          ${pct !== null ? `<div class="mt-2 text-xs text-gray-500">正答率: ${pct}% (${s.correct}/${s.total})</div>` : ''}
+          <button onclick="nextCard()" aria-label="次の問題" class="mt-4 px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition-colors">次へ →</button>
+        ` : ''}
+      </div>
+    `;
+  }
+}
+
+function markStudy(correct) {
+  const letters = filteredLetters();
+  const letter = letters[cardIndex % letters.length];
+  const key = letter.lower;
+  if (!stats[key]) stats[key] = {correct:0, total:0};
+  stats[key].total++;
+  if (correct) stats[key].correct++;
+  saveStats();
+  nextCard();
+}
+
+loadStats();
+setMode('study');
+render();
+</script>
+</body>
+</html>
